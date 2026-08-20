@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Claire’s Shrimp Farm</title>
+<style>
+:root{
+  --bg0:#07121b; --bg1:#0e2332; --panel:rgba(5,13,20,.82);
+  --line:rgba(255,255,255,.12); --text:#edf8ff; --muted:#91abb9;
+  --gold:#ffd66d; --crumb:#d7bc8b; --green:#9ecb5b; --danger:#86a9ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;background:#03070b;color:var(--text);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:manipulation;
+}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 50% 22%,#bdf7e6 0%,#65c7af 36%,#1f7d7d 68%,#052d36 100%);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#topHud{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:8;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;pointer-events:none}
+.stat{background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:16px;padding:8px 10px;backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.stat.right{text-align:right}.stat small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}.stat b{display:block;color:var(--gold);font-size:18px;line-height:1.05;white-space:nowrap}.stat .sub{color:#b8ccd7;font-size:11px;margin-top:2px;white-space:nowrap}
+.brand{background:rgba(0,0,0,.36);border:1px solid var(--line);border-radius:999px;padding:8px 12px;text-align:center;backdrop-filter:blur(12px)}
+.brand b{display:block;font-size:13px;letter-spacing:.14em}.brand span{display:block;font-size:10px;color:var(--muted)}
+#speech{position:absolute;left:50%;top:29%;transform:translate(-50%,-10px) scale(.96);max-width:min(330px,84vw);z-index:7;opacity:0;transition:opacity .35s, transform .35s;pointer-events:none}
+#speech.show{opacity:1;transform:translate(-50%,-22px) scale(1)}
+#speechBubble{position:relative;background:#fff8df;color:#233018;border:3px solid rgba(69,88,32,.55);border-radius:22px;padding:11px 15px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 12px 28px rgba(0,0,0,.25)}
+#speechBubble:after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%) rotate(45deg);width:20px;height:20px;background:#fff8df;border-right:3px solid rgba(69,88,32,.55);border-bottom:3px solid rgba(69,88,32,.55)}
+#bottomPanel{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:10px;backdrop-filter:blur(16px);box-shadow:0 -10px 32px rgba(0,0,0,.32)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.tab{border:1px solid var(--line);background:rgba(255,255,255,.06);color:#cfe3ed;border-radius:14px;padding:9px 6px;font-size:12px;font-weight:900}
+.tab.active{background:linear-gradient(135deg,rgba(255,214,109,.25),rgba(158,203,91,.16));color:#fff;border-color:rgba(255,214,109,.45)}
+.panel{display:none}.panel.active{display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{
+  font:inherit;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:none;
+}
+.buy{border:0;border-radius:17px;padding:12px 9px;min-height:58px;color:white;font-weight:950;background:linear-gradient(135deg,#ff8b5e,#ffbd77);box-shadow:0 8px 18px rgba(255,139,94,.2)}
+.buy.blue{background:linear-gradient(135deg,#698aff,#9e74ff)}.buy.green{background:linear-gradient(135deg,#68ca7f,#b6df69);color:#07140b}.buy.dark{background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:none}
+.buy:disabled{opacity:.42;filter:grayscale(.45);box-shadow:none}
+.buy small{display:block;font-size:11px;font-weight:800;opacity:.86;margin-top:2px}
+.list{display:grid;gap:7px;max-height:178px;overflow:auto;padding-right:2px}
+.item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.09);border-radius:15px;padding:10px}
+.item b{font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;margin-top:2px;line-height:1.25}.price{color:var(--gold);font-weight:950;white-space:nowrap;font-size:13px}
+.unlock .price{color:var(--crumb)}
+#toast{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 88px);z-index:20;display:grid;gap:8px;pointer-events:none}
+.toast{background:rgba(0,0,0,.76);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:11px 13px;box-shadow:0 10px 32px rgba(0,0,0,.35);animation:pop .25s ease-out}.toast b{display:block;color:#fff}.toast small{display:block;color:#bfe4f5;margin-top:3px}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+#menu,#rollbackOverlay,#achModal{position:absolute;inset:0;z-index:30;background:radial-gradient(circle at 50% 36%,rgba(36,74,96,.88),rgba(1,4,8,.96) 68%);display:flex;align-items:center;justify-content:center;padding:24px}
+.menuBox{width:min(430px,94vw);text-align:center;background:rgba(0,0,0,.48);border:1px solid var(--line);border-radius:28px;padding:22px;backdrop-filter:blur(14px);box-shadow:0 18px 60px rgba(0,0,0,.45)}
+.menuBox h1{margin:0;font-size:44px;letter-spacing:.18em}.menuBox h2{margin:6px 0 0;font-size:14px;color:#b8ccd7;font-weight:800}.menuBox p{color:#a7bdc9;font-size:14px;line-height:1.4}
+.menuBtns{display:grid;gap:9px;margin-top:16px}.menuBtn{border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;border-radius:17px;padding:14px;font-weight:950}.menuBtn.play{background:linear-gradient(135deg,#aee36f,#55c985);color:#07150b}
+#rollbackOverlay{display:none;z-index:40;background:rgba(185,220,255,.1);backdrop-filter:grayscale(1) brightness(.82) blur(2px);text-align:center}
+#rollbackOverlay .menuBox{background:rgba(2,6,12,.8)}#rollbackOverlay h1{font-size:28px;letter-spacing:.12em}
+#achModal{display:none;z-index:35;align-items:flex-end;background:rgba(0,0,0,.7)}
+#achModal .menuBox{text-align:left;max-height:88vh;overflow:auto}.achRow{border-bottom:1px solid rgba(255,255,255,.08);padding:10px 0}.achRow.locked{opacity:.45}.achRow b{font-size:14px}.achRow small{display:block;color:#a9c0cc;margin-top:3px}
+.hidden{display:none!important}
+@media (min-width:760px){
+  #app{max-width:520px;left:50%;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 0 80px rgba(0,0,0,.7)}
+  body{background:#052d36}
+}
+
+.waferGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:8px;max-height:178px;overflow:auto;padding-right:2px}
+.waferPick{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.065);color:#edf8ff;border-radius:15px;padding:9px;text-align:left;font-weight:900}
+.waferPick small{display:block;color:#9fb8c7;font-size:10px;margin-top:2px;font-weight:800}
+.waferPick.equipped{border-color:rgba(255,214,109,.55);background:rgba(255,214,109,.15)}
+.waferPick:disabled{opacity:.45}
+
+
+#directPlayOverlay{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  background:radial-gradient(circle at 50% 35%,rgba(33,70,90,.94),rgba(2,6,10,.98) 72%);
+  color:#edf8ff;
+  text-align:center;
+}
+#directPlayOverlay .directBox{
+  width:min(430px,92vw);
+  background:rgba(0,0,0,.48);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:28px;
+  padding:24px;
+  box-shadow:0 18px 60px rgba(0,0,0,.5);
+}
+#directPlayOverlay h1{
+  margin:0;
+  font-size:1.6rem;
+  letter-spacing:.04em;
+}
+#directPlayOverlay p{
+  color:#b8ccd7;
+  line-height:1.45;
+  font-size:.95rem;
+}
+#openDirectBtn{
+  width:100%;
+  border:0;
+  border-radius:18px;
+  padding:15px 16px;
+  font-weight:950;
+  color:#07150b;
+  background:linear-gradient(135deg,#aee36f,#55c985);
+  box-shadow:0 10px 24px rgba(85,201,133,.22);
+}
+#directPlayOverlay small{
+  display:block;
+  margin-top:12px;
+  color:#91abb9;
+}
+
+
+.richHeader{
+  background:rgba(255,255,255,.075);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:16px;
+  padding:11px;
+  margin-bottom:8px;
+}
+.richHeader b{
+  display:block;
+  font-size:15px;
+  letter-spacing:.12em;
+}
+.richHeader small{
+  display:block;
+  color:#9fb8c7;
+  font-size:11px;
+  margin-top:4px;
+  line-height:1.35;
+}
+.richGrid{
+  display:grid;
+  gap:7px;
+  max-height:205px;
+  overflow:auto;
+  padding-right:2px;
+}
+.richCard{
+  background:rgba(255,255,255,.065);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:15px;
+  padding:10px;
+}
+.richCard b{
+  font-size:13px;
+}
+.richCard small{
+  display:block;
+  color:#9fb8c7;
+  font-size:11px;
+  margin-top:3px;
+  line-height:1.35;
+}
+.richStats{
+  margin-top:7px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5px;
+  color:#ffd66d;
+  font-size:11px;
+  font-weight:900;
+}
+.richFooter{
+  color:#d7bc8b!important;
+  font-style:italic;
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="directPlayOverlay">
+  <div class="directBox">
+    <h1>Claire’s Shrimp Farm</h1>
+    <p>This game saves best when opened directly. Embedded itch pages can block local saves because browsers enjoy ruining tiny shrimp agriculture.</p>
+    <button id="openDirectBtn">Open Game in New Tab :)</button>
+    <small>Shrimplicity Games<br>For Claire</small>
+  </div>
+</div>
+
+  <canvas id="game"></canvas>
+
+  <div id="topHud">
+    <div class="stat"><small>Coins</small><b id="coins">0</b><div class="sub" id="cps">0/sec</div></div>
+    <div class="brand"><b>Claire’s Shrimp Farm</b><span id="status">for Claire :)</span></div>
+    <div class="stat right"><small>Shrimp</small><b id="shrimp">0</b><div class="sub" id="crumbs">0 crumbs</div></div>
+  </div>
+
+  <div id="speech"><div id="speechBubble">hehe :3</div></div>
+  <div id="toast"></div>
+
+  <div id="bottomPanel">
+    <div id="tabs">
+      <button class="tab active" data-tab="shop">SHOP</button>
+      <button class="tab" data-tab="crumb">CRUMBS</button>
+      <button class="tab" data-tab="sys">SYSTEM</button>
+      <button class="tab" data-tab="info">INFO</button>
+    </div>
+
+    <div id="shop" class="panel active">
+      <div class="row">
+        <button id="buyShrimp" class="buy">Buy Shrimp<small id="shrimpCost">20 coins</small></button>
+        <button id="buyTap" class="buy blue">Tap Power<small id="tapCost">50 coins</small></button>
+      </div>
+      <div class="list" style="margin-top:8px">
+        <div class="item"><div><b id="tapName">Finger Calibration</b><small id="tapDesc">Wafer taps produce more coins. Humanity adapts.</small></div><div class="price" id="tapPower">+1/tap</div></div>
+        <div class="item"><div><b>Colony Output</b><small>Each shrimp contributes to organized wafer reduction efforts.</small></div><div class="price" id="eachShrimp">5/sec</div></div>
+      </div>
+    </div>
+
+    <div id="crumb" class="panel">
+      <div class="row">
+        <button id="rollback" class="buy blue">Rollback<small id="rollbackGain">Need 100 shrimp</small></button>
+        <button id="waferInfo" class="buy green">Wafer Face<small id="waferSkinText">Basic Wafer</small></button>
+      </div>
+      <div class="waferGrid" id="waferGrid"></div>
+      <div class="list" id="unlockList" style="margin-top:8px"></div>
+    </div>
+
+    <div id="sys" class="panel">
+      <div class="row">
+        <button id="soundBtn" class="buy dark">Sound: Off<small>plip + fwsh</small></button>
+        <button id="achBtn" class="buy dark">Achievements<small id="achCount">0 / 50</small></button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="saveBtn" class="buy dark">Save<small>preserve feeding conditions</small></button>
+        <button id="resetBtn" class="buy dark">Hard Reset<small>the crumbs will remember faintly :)</small></button>
+      </div>
+    </div>
+
+    <div id="info" class="panel">
+      <div class="richHeader">
+        <b>R.I.C.H.</b>
+        <small>Information gathered from every colony cycle.</small>
+      </div>
+
+      <div class="richGrid">
+        <div class="richCard">
+          <b>R - Resilience</b>
+          <small>Recovery after Rollback.</small>
+          <div class="richStats">
+            <span id="richRollbacks">Rollbacks: 0</span>
+            <span id="richCrumbs">Crumbs: 0</span>
+            <span id="richMultiplier">Multiplier: x1.0</span>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="richCard">
+          <b>I - Intake</b>
+          <small>Recorded feeding activity.</small>
+          <div class="richStats">
+            <span id="richCoins">Coins: 0</span>
+            <span id="richTaps">Taps: 0</span>
+          </div>
+        </div>
+
+        <div class="richCard">
+          <b>C - Colony</b>
+          <small>Current ecosystem metrics.</small>
+          <div class="richStats">
+            <span id="richCurrentShrimp">Shrimp: 0</span>
+            <span id="richLargestColony">Largest: 0</span>
+            <span id="richCps">Output: 0/sec</span>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="richCard">
+          <b>H - History</b>
+          <small>Archived observations.</small>
+          <div class="richStats">
+            <span id="richPlayTime">Time: 0m</span>
+            <span id="richAchievements">Achievements: 0 / 50</span>
+            <span id="richStreak">Streak: 1</span>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="richCard">
+          <small class="richFooter">Information persists. Colonies do not.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="menu">
+    <div class="menuBox">
+      <h1>Claire’s Shrimp Farm</h1>
+      <h2>Claire's Shrimp Farm</h2><p style="margin:8px 0 0;color:#d9e8ef;font-weight:900;">Shrimplicity Games<br><span style="font-size:.9em;color:#ffd391;">For Claire</span></p>
+      <p>Tap the wafer. Buy shrimp. Watch the formation breathe. Containment was never the objective.</p>
+      <div class="menuBtns">
+        <button id="startBtn" class="menuBtn play">BEGIN FEEDING :)</button>
+        <button id="menuAchBtn" class="menuBtn">ACHIEVEMENTS</button>
+        <button id="menuSoundBtn" class="menuBtn">SOUND: OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rollbackOverlay">
+    <div class="menuBox">
+      <h1>ROLLBACK COMPLETE</h1>
+      <p id="rollbackText">Residual crumbs recovered.</p>
+    </div>
+  </div>
+
+  <div id="achModal">
+    <div class="menuBox">
+      <h1 style="font-size:24px;letter-spacing:.04em">Achievements</h1>
+      <div id="achList"></div>
+      <button id="closeAch" class="menuBtn play" style="width:100%;margin-top:12px">CLOSE :)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+(function setupDirectPlayForSaves(){
+  const inFrame = window.self !== window.top;
+  if(!inFrame) return;
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const overlay = document.getElementById("directPlayOverlay");
+    const btn = document.getElementById("openDirectBtn");
+    if(!overlay || !btn) return;
+
+    overlay.style.display = "flex";
+    btn.addEventListener("click", () => {
+      window.open(window.location.href, "_blank", "noopener,noreferrer");
+    });
+  });
+})();
+
+
+try{
+  localStorage.removeItem("claires_shrimp_farm_v2_rich_old");
+}catch(e){}
+
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+const el = id => document.getElementById(id);
+let W=0,H=0,CX=0,CY=0,scale=1,visibleRadius=0;
+
+const defaultState = () => ({
+  coins:0,totalCoins:0,shrimp:0,largestShrimp:0,totalClicks:0,totalPlayTime:0,tapPower:1,tapLevel:0,
+  crumbs:0,totalCrumbs:0,rollbacks:0,unlocked:{},visualEnabled:{},waferSkin:0,
+  sound:false,started:false,lastSave:Date.now(),openDays:{},dailyStreak:1,lastStreakCheck:Date.now(),lastRollbackAt:0,ach:{}
+});
+let s = defaultState();
+
+const waferSkins = [
+  {id:"basic", name:"Basic Wafer", tag:":)", cost:0},
+  {id:"shy", name:"Shy Wafer", tag:">///<", cost:5},
+  {id:"sleepy", name:"Sleepy Wafer", tag:"-_-", cost:15},
+  {id:"angy", name:"Angy Wafer", tag:">:(", cost:35},
+  {id:"idol", name:"Idol Wafer", tag:"✦_✦", cost:75},
+  {id:"sacred", name:"Sacred Wafer", tag:":3", cost:150},
+  {id:"memory", name:"Memory Wafer", tag:"o_o", cost:250},
+  {id:"crying", name:"Crying Wafer", tag:";_;", cost:350},
+  {id:"silly", name:"Silly Wafer", tag:"@_@", cost:500},
+  {id:"final", name:"Final Wafer", tag:"◉‿◉", cost:777}
+];
+
+const visualUnlocks = [
+  {id:"bubbles", name:"Bubble Drift", cost:8, desc:"Adds more soft bubbles. The wafer feels fancy."},
+  {id:"glow", name:"Feeding Glow", cost:20, desc:"The center shines slightly harder. This solves nothing."},
+  {id:"trails", name:"Shrimp Trails", cost:45, desc:"Motion leaves little traces. The colony appreciates theatrics."},
+  {id:"deep", name:"Deep Tank", cost:90, desc:"Darker water. Brighter consequences."},
+  {id:"rings", name:"Ring Lines", cost:140, desc:"Subtle geometry guides the feeding ritual."},
+  {id:"freeze", name:"Cold Rollback", cost:220, desc:"Rollback gets a frosty visual. Very professional."},
+  {id:"abyss", name:"Abyssal Tint", cost:400, desc:"The tank becomes less like a tank. Neat."},
+  {id:"halo", name:"Wafer Halo", cost:650, desc:"The wafer receives undeserved spiritual authority."}
+];
+
+function shrimpCost(){ return Math.floor(10 * Math.pow(1.12, s.shrimp)); }
+function tapCost(){ return Math.floor(40 * Math.pow(1.75, s.tapLevel)); }
+function shardMultiplier(){
+  return 1 + ((s.totalCrumbs || 0) * 0.1);
+}
+
+function cps(){ 
+  return s.shrimp * 5 * (1 + Math.floor(s.tapLevel/8)*0.18) * shardMultiplier(); 
+}
+function rollbackCrumbs(){ return s.shrimp < 100 ? 0 : Math.floor(Math.pow(s.shrimp/100, .82) + Math.log10(Math.max(10,s.totalCoins))); }
+function fmt(n){
+  if(!isFinite(n)) return "∞";
+  if(n < 1000) return Math.floor(n).toString();
+  const units=["K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+  let u=-1; while(n>=1000 && u<units.length-1){n/=1000;u++;}
+  return (n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n)) + units[u];
+}
+function formatDuration(sec){
+  sec=Math.floor(sec);
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s2=sec%60;
+  if(h>0) return `${h}h ${m}m`;
+  if(m>0) return `${m}m ${s2}s`;
+  return `${s2}s`;
+}
+function fmtTime(sec){
+  sec=Math.floor(sec||0);
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60);
+  if(h>0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function updateDailyStreak(){
+  const now = Date.now();
+  if(!s.lastStreakCheck){
+    s.lastStreakCheck = now;
+    s.dailyStreak = Math.max(1, s.dailyStreak || 1);
+    return;
+  }
+  const elapsed = now - s.lastStreakCheck;
+  const minNextDay = 20 * 60 * 60 * 1000;
+  const missedWindow = 48 * 60 * 60 * 1000;
+
+  if(elapsed >= missedWindow){
+    s.dailyStreak = 1;
+    s.lastStreakCheck = now;
+  } else if(elapsed >= minNextDay){
+    s.dailyStreak = Math.max(1, (s.dailyStreak || 1) + 1);
+    s.lastStreakCheck = now;
+  }
+}
+let lastSaveWrite = 0;
+function save(force=false){
+  const now = Date.now();
+  s.lastSave = now;
+  if(!force && now - lastSaveWrite < 1200) return;
+  lastSaveWrite = now;
+  localStorage.setItem("claires_shrimp_farm_v2_rich", JSON.stringify(s));
+}
+function load(){
+  try{ const raw=localStorage.getItem("claires_shrimp_farm_v2_rich"); if(raw) s=Object.assign(defaultState(), JSON.parse(raw));
+    s.visualEnabled=s.visualEnabled||{};
+    for(const u of visualUnlocks){if(s.unlocked[u.id] && s.visualEnabled[u.id]===undefined)s.visualEnabled[u.id]=true;} }catch(e){}
+  const now=Date.now(), elapsed=Math.max(0, Math.min(24*3600, (now-(s.lastSave||now))/1000));
+  if(elapsed>10 && s.shrimp>0){
+    const gain = cps()*elapsed;
+    s.coins += gain; s.totalCoins += gain;
+    s._offlineReturn=true;
+    toast("Offline Feeding :)", `Recovered ${fmt(gain)} coins from ${formatDuration(elapsed)} of unsupervised shrimp activity.`);
+  }
+  updateDailyStreak();
+  save(true);
+}
+function updateUI(){
+  const rich = id => document.getElementById(id);
+  if(rich("richRollbacks")) rich("richRollbacks").textContent = `Rollbacks: ${fmt(s.rollbacks||0)}`;
+  if(rich("richCrumbs")) rich("richCrumbs").textContent = `Crumbs: ${fmt(s.totalCrumbs||0)}`;
+  if(rich("richMultiplier")) rich("richMultiplier").textContent = `Multiplier: x${shardMultiplier().toFixed(1)}`;
+  if(rich("richCoins")) rich("richCoins").textContent = `Coins: ${fmt(s.totalCoins||0)}`;
+  if(rich("richTaps")) rich("richTaps").textContent = `Taps: ${fmt(s.totalClicks||0)}`;
+  if(rich("richCurrentShrimp")) rich("richCurrentShrimp").textContent = `Shrimp: ${fmt(s.shrimp||0)}`;
+  if(rich("richLargestColony")) rich("richLargestColony").textContent = `Largest: ${fmt(s.largestShrimp||0)}`;
+  if(rich("richCps")) rich("richCps").textContent = `Output: ${fmt(cps())}/sec`;
+  if(rich("richPlayTime")) rich("richPlayTime").textContent = `Time: ${fmtTime(s.totalPlayTime||0)}`;
+  if(rich("richAchievements")) rich("richAchievements").textContent = `Achievements: ${Object.keys(s.ach||{}).length} / 50`;
+  if(rich("richStreak")) rich("richStreak").textContent = `Streak: ${s.dailyStreak||1}`;
+
+  el("coins").textContent=fmt(s.coins);
+  el("cps").textContent=fmt(cps())+"/sec";
+  el("shrimp").textContent=fmt(s.shrimp);
+  el("crumbs").textContent=fmt(s.crumbs)+" crumbs";
+  el("shrimpCost").textContent=fmt(shrimpCost())+" coins";
+  el("tapCost").textContent=fmt(tapCost())+" coins";
+  el("tapPower").textContent="+"+fmt(s.tapPower)+"/tap";
+  el("eachShrimp").textContent=fmt(cps()/Math.max(1,s.shrimp))+"/sec";
+  el("buyShrimp").disabled=s.coins<shrimpCost();
+  el("buyTap").disabled=s.coins<tapCost();
+  const rg=rollbackCrumbs();
+  el("rollbackGain").textContent=rg?("gain "+fmt(rg)+" crumbs"):"Need 100 shrimp";
+  el("rollback").disabled=!rg;
+  el("achCount").textContent=Object.keys(s.ach).length+" / 50";
+  const skin=waferSkins[s.waferSkin]||waferSkins[0];
+  el("waferSkinText").textContent=skin.name;
+  el("soundBtn").firstChild.textContent = "Sound: " + (s.sound?"On":"Off");
+  el("menuSoundBtn").textContent = "SOUND: " + (s.sound?"ON":"OFF");
+  el("status").textContent = s.shrimp<100 ? "for Claire :)" : s.shrimp<1000 ? "busy :)" : s.shrimp<10000 ? "dense :)" : "unhelpful :)";
+  renderUnlocks();
+}
+function toast(title, msg){
+  const box=document.createElement("div"); box.className="toast"; box.innerHTML=`<b>${title}</b><small>${msg}</small>`;
+  el("toast").prepend(box); setTimeout(()=>{box.style.opacity=0; box.style.transform="translateY(-10px)";},4200); setTimeout(()=>box.remove(),5000);
+}
+
+const achievements = [
+ ["first","First Contact :)","Own 1 shrimp.","The colony discovers the wafer.",()=>s.shrimp>=1],
+ ["s5","Tiny Swarm :)","Own 5 shrimp.","Several shrimp now agree this is a good idea.",()=>s.shrimp>=5],
+ ["s10","Busy Wafer :)","Own 10 shrimp.","Feeding activity increases slightly :)",()=>s.shrimp>=10],
+ ["s25","Little Crowd :)","Own 25 shrimp.","Personal space has been abolished.",()=>s.shrimp>=25],
+ ["s50","Many Such Cases :)","Own 50 shrimp.","The wafer remains optimistic.",()=>s.shrimp>=50],
+ ["s75","Wafer Pressure :)","Own 75 shrimp.","The circle experiences stress.",()=>s.shrimp>=75],
+ ["s100","Localized Event :)","Own 100 shrimp.","Observers describe the movement as kind of a lot.",()=>s.shrimp>=100],
+ ["s150","Containment Concern :)","Own 150 shrimp.","Additional monitoring has been approved.",()=>s.shrimp>=150],
+ ["s250","Carpet Mode :)","Own 250 shrimp.","The substrate is no longer visible emotionally.",()=>s.shrimp>=250],
+ ["s500","The Colony Expands :)","Own 500 shrimp.","Industrial feeding capability has been achieved.",()=>s.shrimp>=500],
+
+ ["c100","Pocket Change :)","Earn 100 coins.","A tiny economy forms for no ethical reason.",()=>s.totalCoins>=100],
+ ["c1k","Wafer Economy :)","Earn 1,000 coins.","Gross domestic shrimp increases.",()=>s.totalCoins>=1000],
+ ["c10k","Healthy Market :)","Earn 10,000 coins.","All indicators point toward more biting.",()=>s.totalCoins>=10000],
+ ["c100k","Financial Plankton :)","Earn 100,000 coins.","The small numbers have been consumed.",()=>s.totalCoins>=100000],
+ ["c1m","Industrial Feeding :)","Earn 1 million coins.","The wafer enters mass production emotionally.",()=>s.totalCoins>=1e6],
+ ["c10m","Number Problem :)","Earn 10 million coins.","Digits begin arriving without supervision.",()=>s.totalCoins>=1e7],
+ ["c100m","Accountant Distress :)","Earn 100 million coins.","The ledger softly asks for help.",()=>s.totalCoins>=1e8],
+ ["c1b","The Decimal Expands :)","Earn 1 billion coins.","The counter stretches beyond polite society.",()=>s.totalCoins>=1e9],
+
+ ["t25","Tap Tap :)","Click the wafer 25 times.","The wafer appreciates your hands probably.",()=>s.totalClicks>=25],
+ ["t100","Aggressive Feeding :)","Click 100 times.","Manual encouragement has escalated.",()=>s.totalClicks>=100],
+ ["t500","Manual Labor :)","Click 500 times.","The shrimp union remains silent.",()=>s.totalClicks>=500],
+ ["t1000","Wafer Technician :)","Click 1,000 times.","Certified in circular snack interaction.",()=>s.totalClicks>=1000],
+ ["t2500","Wet Hands :)","Click 2,500 times.","Moisture has entered the workflow.",()=>s.totalClicks>=2500],
+ ["tp10","Finger Warm :)","Reach 10 coins per tap.","The finger has entered its productive era.",()=>s.tapPower>=10],
+ ["tp50","Hydraulic Finger :)","Reach 50 coins per tap.","Tap pressure now has policy implications.",()=>s.tapPower>=50],
+ ["tp100","Manual Sector Growth :)","Reach 100 coins per tap.","Manual wafer interaction remains technically relevant.",()=>s.tapPower>=100],
+
+ ["r1","Fresh Start :)","Perform your first Rollback.","Residual crumbs successfully recovered.",()=>s.rollbacks>=1],
+ ["cr10","Residual Recovery :)","Collect 10 crumbs.","The colony leaves traces behind.",()=>s.totalCrumbs>=10],
+ ["cr100","Crunchy :)","Collect 100 crumbs.","A small archive of previous mistakes.",()=>s.totalCrumbs>=100],
+ ["cr250","Particulate Archive :)","Collect 250 crumbs.","Every collapse contributes to breakfast.",()=>s.totalCrumbs>=250],
+ ["cr1k","Wafer Dust Economy :)","Collect 1,000 crumbs.","The crumbs now have crumbs.",()=>s.totalCrumbs>=1000],
+ ["rs500","Controlled Collapse :)","Rollback with over 500 shrimp.","Rollback initiated before conditions worsened further.",()=>s._bigRollback],
+ ["r5","Cold Restart :)","Rollback 5 times.","The process remains highly effective.",()=>s.rollbacks>=5],
+ ["r15","Again Again Again :)","Rollback 15 times.","The system enjoys repetition. So do you, apparently.",()=>s.rollbacks>=15],
+
+ ["hour","Circle Enjoyer :)","Leave the game open for 1 hour.","You observed the circle. The circle continued.",()=>playTime>=3600],
+ ["idle","Observer Effect :)","Watch shrimp without clicking for 5 minutes.","They continue feeding even when perceived.",()=>idleNoClick>=300],
+ ["404","Perfectly Normal :)","Own exactly 404 shrimp.","No abnormalities detected in shrimp quantity.",()=>s.shrimp===404],
+ ["dense","Dense :)","Fill the visible swarm cap.","Several shrimp occupy the same conceptual location.",()=>renderedShrimpCount()>=36],
+ ["post","Still Hungry :)","Buy a shrimp within 30 seconds of Rollback.","A new beginning. Same appetite.",()=>s._postRollbackBuy],
+ ["center","Wafer Worship :)","Click near the exact center 100 times.","Precision devotion has been logged.",()=>centerClicks>=100],
+ ["days","Happy Happy Happy :)","Open the game 7 consecutive days.","Routine feeding behavior successfully maintained :)",()=>s.dailyStreak>=7],
+ ["late","This Seems Sustainable :)","Reach 10,000 coins per second.","Nothing about this suggests future problems.",()=>cps()>=10000],
+
+ ["wafers3","Snack Variety :)","Unlock 3 wafer faces.","The emotional disk wardrobe expands.",()=>waferSkins.filter((_,i)=>waferUnlocked(i)).length>=3],
+ ["wafers6","Emotionally Available :)","Unlock 6 wafer faces.","The wafer remains emotionally available to the colony.",()=>waferSkins.filter((_,i)=>waferUnlocked(i)).length>=6],
+ ["wafers10","Full Wafer Roster :)","Unlock all wafer faces.","Every expression has entered the feeding record.",()=>waferSkins.filter((_,i)=>waferUnlocked(i)).length>=10],
+ ["visual3","Cosmetic Procedure :)","Unlock 3 crumb visuals.","Morale probably increases.",()=>visualUnlocks.filter(u=>s.unlocked[u.id]).length>=3],
+ ["visualAll","Aesthetic Containment :)","Unlock all crumb visuals.","The tank looks official now.",()=>visualUnlocks.every(u=>s.unlocked[u.id])],
+ ["sound","Tiny Aquatic Acoustics :)","Turn sound on.","The colony produces acceptable little noises.",()=>s.sound],
+ ["offline","Background Feeding :)","Return after offline progress.","The colony feeds even when unobserved.",()=>s._offlineReturn],
+ ["all","Claire's Shrimp Farm :)","Unlock every achievement.","The farm remains operational.",()=>Object.keys(s.ach).length>=49]
+];
+
+let playTime=0, idleNoClick=0, centerClicks=0;
+function checkAchievements(){
+  for(const a of achievements){
+    if(!s.ach[a[0]] && a[4]()){
+      s.ach[a[0]]=Date.now(); toast("Achievement: "+a[1], a[3]);
+    }
+  }
+}
+function showAchievements(){
+  el("achList").innerHTML = achievements.map(a=>{
+    const got=!!s.ach[a[0]];
+    return `<div class="achRow ${got?'':'locked'}"><b>${got?'✓':'○'} ${a[1]}</b><small>${a[2]}<br>${a[3]}</small></div>`;
+  }).join("");
+  el("achModal").style.display="flex";
+}
+
+function visualOn(id){return !!s.unlocked[id] && s.visualEnabled[id]!==false}
+function renderUnlocks(){
+  el("unlockList").innerHTML = visualUnlocks.map(u=>{
+    const got=!!s.unlocked[u.id], on=visualOn(u.id);
+    const label=got?(on?"ON":"OFF"):(u.cost+" crumbs");
+    return `<div class="item unlock"><div><b>${got?'✓ ':''}${u.name}</b><small>${u.desc}</small></div><button class="tab ${got&&on?'active':''}" data-unlock="${u.id}" ${!got&&s.crumbs<u.cost?'disabled':''}>${label}</button></div>`;
+  }).join("");
+  document.querySelectorAll("[data-unlock]").forEach(btn=>{
+    btn.onclick=()=>{
+      const u=visualUnlocks.find(x=>x.id===btn.dataset.unlock); if(!u)return;
+      if(!s.unlocked[u.id]){
+        if(s.crumbs<u.cost)return;
+        s.crumbs-=u.cost;s.unlocked[u.id]=true;s.visualEnabled[u.id]=true;
+        toast("Visual Unlock :)", u.name+" enabled. Subtlety has been removed.");
+      }else{
+        s.visualEnabled[u.id]=!visualOn(u.id);
+        toast(u.name+" :)", s.visualEnabled[u.id]?"ON. Excess restored.":"OFF. Restraint, temporarily.");
+      }
+      updateUI();save(true);
+    };
+  });
+  renderWaferSelector();
+}
+
+function buyShrimp(){
+  const cost=shrimpCost(); if(s.coins<cost)return;
+  s.coins-=cost; s.shrimp++;
+  s.largestShrimp = Math.max(s.largestShrimp || 0, s.shrimp);
+  playSplash();
+  if(s.rollbacks && s.shrimp===1 && s.lastRollbackAt && Date.now()-s.lastRollbackAt<=30000) s._postRollbackBuy=true;
+  popCoin(CX,CY-20,"+shrimp");
+  updateUI(); checkAchievements(); save();
+}
+function buyTap(){
+  const cost=tapCost(); if(s.coins<cost)return;
+  s.coins-=cost; s.tapLevel++;
+  s.tapPower = Math.min(1e9, Math.floor(1 + Math.pow(s.tapLevel, 1.55)));
+  updateUI(); checkAchievements(); save();
+}
+function doRollback(){
+  const gain=rollbackCrumbs(); if(!gain)return;
+  playRollbackSound();
+  if(s.shrimp>=500) s._bigRollback=true;
+  s.crumbs+=gain; s.totalCrumbs+=gain; s.rollbacks++;
+  s.coins=0; s.shrimp=0; s.tapPower=1; s.tapLevel=0; s._postRollbackBuy=false; s.lastRollbackAt=Date.now();
+  el("rollbackText").textContent = `Residual particulate recovered: +${fmt(gain)} crumbs.`;
+  el("rollbackOverlay").style.display="flex";
+  rollbackFlash=1;
+  setTimeout(()=>{el("rollbackOverlay").style.display="none";},1600);
+  updateUI(); checkAchievements(); save();
+}
+function waferUnlocked(index){
+  const skin=waferSkins[index];
+  return index===0 || !!s.unlocked["wafer"+index] || skin.cost===0;
+}
+function selectWafer(index){
+  const skin=waferSkins[index];
+  if(!skin) return;
+  if(waferUnlocked(index)){
+    s.waferSkin=index;
+    toast("Wafer Equipped :)", skin.name+" is now emotionally responsible for the colony.");
+  } else if(s.crumbs>=skin.cost){
+    s.crumbs-=skin.cost;
+    s.unlocked["wafer"+index]=true;
+    s.waferSkin=index;
+    toast("Wafer Unlocked :)", skin.name+" joined the snack roster.");
+  } else {
+    toast("Need crumbs :)", `${skin.name} costs ${skin.cost} crumbs.`);
+  }
+  updateUI();
+  save();
+}
+function renderWaferSelector(){
+  const grid=el("waferGrid");
+  if(!grid) return;
+  grid.innerHTML = waferSkins.map((skin,i)=>{
+    const unlocked=waferUnlocked(i);
+    const equipped=s.waferSkin===i;
+    const label=equipped ? "Equipped" : unlocked ? "Equip" : `${skin.cost} crumbs`;
+    const disabled=(!unlocked && s.crumbs<skin.cost) ? "disabled" : "";
+    return `<button class="waferPick ${equipped?'equipped':''}" data-wafer="${i}" ${disabled}>${skin.name}<small>${skin.tag} · ${label}</small></button>`;
+  }).join("");
+  document.querySelectorAll("[data-wafer]").forEach(btn=>{
+    btn.onclick=()=>selectWafer(Number(btn.dataset.wafer));
+  });
+}
+
+let particles=[], bubbles=[], coinPops=[], last=performance.now(), acc=0, rollbackFlash=0, lastClick=performance.now();
+function popCoin(x,y,text){ coinPops.push({x,y,text,life:1,vy:-34,wob:Math.random()*Math.PI*2,size:22+Math.random()*8}); }
+function clickWafer(clientX,clientY){
+  startAudioIfNeeded();
+  const rect=canvas.getBoundingClientRect(), x=(clientX-rect.left)*DPR, y=(clientY-rect.top)*DPR;
+  const r=waferR();
+  if(Math.hypot(x-CX,y-CY) <= r*1.25){
+    playBubble();
+    s.coins += s.tapPower; s.totalCoins += s.tapPower; s.totalClicks++; idleNoClick=0; lastClick=performance.now();
+    if(Math.hypot(x-CX,y-CY)<r*.22) centerClicks++;
+    for(let i=0;i<5;i++) particles.push({x:CX+(Math.random()-.5)*r,y:CY+(Math.random()-.5)*r,vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,life:1,col:"#d7bc8b"});
+    popCoin(x,y,"+"+fmt(s.tapPower));
+    updateUI(); checkAchievements(); save();
+  }
+}
+canvas.addEventListener("pointerdown",e=>clickWafer(e.clientX,e.clientY));
+
+function waferR(){ return Math.max(42, Math.min(70, W*.13)); }
+function renderedShrimpCount(){ return Math.min(s.shrimp, 36); }
+
+function drawWaferFace(ctx, r, faceId){
+  const halo = ctx.createRadialGradient(0,0,r*.25,0,0,r*1.45);
+  halo.addColorStop(0,"rgba(158,203,91,.26)");
+  halo.addColorStop(1,"rgba(158,203,91,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(0,0,r*1.45,0,Math.PI*2); ctx.fill();
+
+  const base = ctx.createRadialGradient(-r*.33,-r*.36,r*.08,0,0,r);
+  base.addColorStop(0,"#8fb65c");
+  base.addColorStop(.48,"#5f7f34");
+  base.addColorStop(.82,"#3f5724");
+  base.addColorStop(1,"#263817");
+  ctx.fillStyle = base;
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+
+  ctx.lineWidth = r*.085;
+  ctx.strokeStyle = "rgba(24,42,14,.88)";
+  ctx.stroke();
+
+  ctx.lineWidth = r*.025;
+  ctx.strokeStyle = "rgba(202,238,147,.34)";
+  ctx.beginPath(); ctx.arc(-r*.04,-r*.04,r*.76,0,Math.PI*2); ctx.stroke();
+
+  const crumbs = [[-.42,-.22,.030],[.32,-.28,.025],[.45,.08,.030],[-.31,.27,.026],[.05,.39,.020],[-.08,-.05,.017],[.20,.22,.018],[-.48,.04,.018]];
+  ctx.fillStyle = "rgba(24,42,14,.18)";
+  for(const c of crumbs){ ctx.beginPath(); ctx.arc(c[0]*r,c[1]*r,c[2]*r,0,Math.PI*2); ctx.fill(); }
+
+  const ink = "#16240e";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  function setInk(){ ctx.strokeStyle=ink; ctx.fillStyle=ink; }
+  function dot(x,y,rr=.062){ setInk(); ctx.beginPath(); ctx.arc(x*r,y*r,rr*r,0,Math.PI*2); ctx.fill(); }
+  function ovalDot(x,y,w=.07,h=.10){ setInk(); ctx.beginPath(); ctx.ellipse(x*r,y*r,w*r,h*r,0,0,Math.PI*2); ctx.fill(); }
+  function line(x1,y1,x2,y2,w=.055){ setInk(); ctx.lineWidth=w*r; ctx.beginPath(); ctx.moveTo(x1*r,y1*r); ctx.lineTo(x2*r,y2*r); ctx.stroke(); }
+  function smile(y=.16,w=.18){ setInk(); ctx.lineWidth=.055*r; ctx.beginPath(); ctx.arc(0,y*r,w*r,.15*Math.PI,.85*Math.PI); ctx.stroke(); }
+  function frown(y=.27,w=.17){ setInk(); ctx.lineWidth=.055*r; ctx.beginPath(); ctx.arc(0,y*r,w*r,1.15*Math.PI,1.85*Math.PI); ctx.stroke(); }
+  function cheek(x,y,a=.38){ ctx.fillStyle = "rgba(255,135,124,"+a+")"; ctx.beginPath(); ctx.ellipse(x*r,y*r,.13*r,.07*r,0,0,Math.PI*2); ctx.fill(); }
+  function tinyMouth(){ setInk(); ctx.beginPath(); ctx.ellipse(0,.22*r,.045*r,.058*r,0,0,Math.PI*2); ctx.fill(); }
+  function diamondEye(x,y){
+    setInk(); ctx.beginPath();
+    ctx.moveTo(x*r,(y-.10)*r); ctx.lineTo((x+.07)*r,y*r); ctx.lineTo(x*r,(y+.10)*r); ctx.lineTo((x-.07)*r,y*r);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#fff6dd"; ctx.beginPath(); ctx.arc((x-.025)*r,(y-.035)*r,.017*r,0,Math.PI*2); ctx.fill();
+  }
+  function spiralEye(x,y){
+    setInk(); ctx.lineWidth=.04*r; ctx.beginPath();
+    ctx.moveTo((x-.06)*r,y*r); ctx.quadraticCurveTo((x+.04)*r,(y-.085)*r,(x+.08)*r,y*r);
+    ctx.quadraticCurveTo((x+.10)*r,(y+.07)*r,(x-.015)*r,(y+.055)*r); ctx.stroke();
+  }
+
+  switch(faceId){
+    case "basic":
+      dot(-.22,-.08); dot(.22,-.08); smile(.15,.18); cheek(-.36,.09,.26); cheek(.36,.09,.26); break;
+    case "shy":
+      cheek(-.38,.10,.62); cheek(.38,.10,.62);
+      line(-.33,-.16,-.18,.01,.05); line(-.18,-.16,-.33,.01,.05); line(.18,-.16,.33,.01,.05); line(.33,-.16,.18,.01,.05);
+      ctx.strokeStyle="rgba(116,42,34,.55)"; ctx.lineWidth=.028*r; ctx.beginPath();
+      ctx.moveTo(-.47*r,.07*r); ctx.lineTo(-.39*r,.17*r); ctx.moveTo(-.34*r,.06*r); ctx.lineTo(-.27*r,.16*r);
+      ctx.moveTo(.28*r,.07*r); ctx.lineTo(.36*r,.17*r); ctx.moveTo(.41*r,.06*r); ctx.lineTo(.49*r,.16*r); ctx.stroke();
+      setInk(); ctx.lineWidth=.045*r; ctx.beginPath(); ctx.arc(0,.24*r,.07*r,Math.PI,Math.PI*2); ctx.stroke(); break;
+    case "sleepy":
+      line(-.34,-.08,-.13,-.08,.065); line(.13,-.08,.34,-.08,.065);
+      setInk(); ctx.lineWidth=.05*r; ctx.beginPath(); ctx.arc(0,.19*r,.08*r,Math.PI,Math.PI*2); ctx.stroke();
+      cheek(-.37,.11,.18); cheek(.37,.11,.18); break;
+    case "angy":
+      line(-.36,-.22,-.13,-.10,.07); line(.36,-.22,.13,-.10,.07);
+      dot(-.22,-.03,.047); dot(.22,-.03,.047); frown(.28,.16); cheek(-.38,.1,.22); cheek(.38,.1,.22); break;
+    case "idol":
+      diamondEye(-.22,-.08); diamondEye(.22,-.08); smile(.15,.16); cheek(-.40,.11,.36); cheek(.40,.11,.36);
+      ctx.fillStyle="rgba(255,247,174,.95)"; ctx.beginPath();
+      for(let i=0;i<8;i++){ const a=i*Math.PI/4; const rr=(i%2?.035:.075)*r; ctx.lineTo(.50*r+Math.cos(a)*rr,-.48*r+Math.sin(a)*rr); }
+      ctx.closePath(); ctx.fill(); break;
+    case "sacred":
+      dot(-.22,-.09,.052); dot(.22,-.09,.052);
+      setInk(); ctx.lineWidth=.052*r; ctx.beginPath(); ctx.moveTo(-.04*r,.10*r); ctx.quadraticCurveTo(.10*r,.18*r,.16*r,.04*r); ctx.stroke();
+      cheek(-.36,.10,.26); cheek(.36,.10,.26);
+      ctx.strokeStyle="rgba(255,232,154,.88)"; ctx.lineWidth=.045*r; ctx.beginPath(); ctx.ellipse(0,-.72*r,.28*r,.075*r,0,0,Math.PI*2); ctx.stroke(); break;
+    case "memory":
+      ovalDot(-.22,-.08,.072,.105); ovalDot(.22,-.08,.072,.105);
+      ctx.fillStyle="#fff6dd"; ctx.beginPath(); ctx.arc(-.245*r,-.11*r,.020*r,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(.195*r,-.11*r,.020*r,0,Math.PI*2); ctx.fill();
+      tinyMouth(); break;
+    case "crying":
+      dot(-.23,-.1,.055); dot(.23,-.1,.055); frown(.28,.14);
+      ctx.fillStyle="rgba(112,205,255,.86)"; ctx.beginPath(); ctx.ellipse(-.34*r,.03*r,.045*r,.115*r,0,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(.34*r,.03*r,.045*r,.115*r,0,0,Math.PI*2); ctx.fill();
+      cheek(-.38,.14,.24); cheek(.38,.14,.24); break;
+    case "silly":
+      spiralEye(-.22,-.08); spiralEye(.22,-.08);
+      setInk(); ctx.lineWidth=.052*r; ctx.beginPath(); ctx.moveTo(-.04*r,.09*r); ctx.quadraticCurveTo(.13*r,.21*r,-.06*r,.27*r); ctx.stroke();
+      cheek(-.39,.12,.34); cheek(.40,.12,.34); break;
+    case "final":
+      ovalDot(-.23,-.08,.085,.12); ovalDot(.23,-.08,.085,.12);
+      ctx.fillStyle="#fff6dd"; ctx.beginPath(); ctx.arc(-.255*r,-.12*r,.024*r,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(.205*r,-.12*r,.024*r,0,Math.PI*2); ctx.fill();
+      smile(.13,.19); cheek(-.39,.11,.27); cheek(.39,.11,.27);
+      ctx.fillStyle="rgba(255,232,154,.92)"; ctx.beginPath(); ctx.arc(-.13*r,-.53*r,.028*r,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(0,-.57*r,.034*r,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(.13*r,-.53*r,.028*r,0,Math.PI*2); ctx.fill(); break;
+    default:
+      dot(-.22,-.08); dot(.22,-.08); smile(.15,.18);
+  }
+}
+function drawWafer(t){
+  const r=waferR(), skin=waferSkins[s.waferSkin]||waferSkins[0], pulse=1+Math.sin(t*2.4)*.018;
+  ctx.save(); ctx.translate(CX,CY); ctx.scale(pulse,pulse);
+  if(visualOn("halo")){
+    const hg=ctx.createRadialGradient(0,0,r*.75,0,0,r*2.15);
+    hg.addColorStop(0,"rgba(255,235,125,.46)");hg.addColorStop(.42,"rgba(183,255,132,.28)");hg.addColorStop(1,"rgba(183,255,132,0)");
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,r*2.15,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=55;ctx.shadowColor="#eaff9d";
+  }
+  drawWaferFace(ctx, r, skin.id);
+  ctx.restore();
+}
+
+function drawShrimp(x,y,ang,size,type,alpha){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.scale(size,size); ctx.globalAlpha=alpha;
+  const palette=[
+    ["rgba(255,145,130,.98)","rgba(255,235,220,.72)","#ff8f80"],
+    ["rgba(110,190,255,.96)","rgba(220,245,255,.75)","#8fd2ff"],
+    ["rgba(255,225,95,.98)","rgba(255,248,190,.78)","#ffe56f"],
+    ["rgba(255,165,75,.98)","rgba(255,235,205,.72)","#ffb066"],
+    ["rgba(85,100,118,.96)","rgba(220,235,245,.52)","#a5b5c4"],
+    ["rgba(190,145,100,.94)","rgba(255,230,200,.68)","#d6a879"]
+  ][type%6];
+  ctx.shadowBlur=visualOn("abyss")?22:8; ctx.shadowColor=palette[2]; ctx.lineWidth=1.1; ctx.strokeStyle=palette[2];
+  const grad=ctx.createLinearGradient(-18,-8,18,8); grad.addColorStop(0,palette[0]); grad.addColorStop(1,palette[1]); ctx.fillStyle=grad;
+  ctx.beginPath(); ctx.moveTo(-20,4); ctx.bezierCurveTo(-10,-12,16,-12,24,-2); ctx.bezierCurveTo(15,11,-8,13,-20,4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=palette[1]; ctx.beginPath(); ctx.moveTo(-21,4); ctx.lineTo(-33,-8); ctx.lineTo(-30,8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle="rgba(255,230,215,.55)"; ctx.lineWidth=.8;
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-8+i*5,7);ctx.lineTo(-11+i*5,13);ctx.stroke();}
+  ctx.strokeStyle="rgba(255,230,215,.7)"; ctx.beginPath(); ctx.moveTo(22,-3); ctx.quadraticCurveTo(39,-16,49,-23); ctx.moveTo(22,-2); ctx.quadraticCurveTo(39,7,52,13); ctx.stroke();
+  ctx.fillStyle="#111"; ctx.beginPath(); ctx.arc(19,-4,1.7,0,Math.PI*2); ctx.fill();
+  ctx.restore(); ctx.globalAlpha=1;
+}
+
+function drawShrimpFormation(t){
+  const n=renderedShrimpCount(); if(n<=0)return;
+  const rings=[]; let remaining=n, ring=0;
+  while(remaining>0){ const cap=Math.min(remaining, Math.max(6, Math.floor(8+ring*9))); rings.push(cap); remaining-=cap; ring++; if(ring>26)break; }
+  const pulse=(Math.sin(t*2.6)+1)/2;
+  let idx=0;
+  for(let ri=0;ri<rings.length;ri++){
+    const count=rings[ri], base=waferR()+44+ri*18*scale, amp=(24+Math.min(ri,8)*3)*scale;
+    const radius=base+amp*(1-pulse);
+    const twist=ri*.28 + t*.08;
+    for(let j=0;j<count;j++){
+      const a=(j/count)*Math.PI*2 + twist + ri*.12;
+      const x=CX+Math.cos(a)*radius, y=CY+Math.sin(a)*radius;
+      const toward=Math.atan2(CY-y,CX-x);
+      const sz=Math.max(.38, Math.min(.82, .62*scale*(1-ri*.012)));
+      const alpha= ri>15 ? .42 : ri>9 ? .62 : .9;
+      if(visualOn("trails")){
+        const trailCols=["#ff9e91","#8fd2ff","#ffe56f","#ffb066","#d4c4ff","#a9ffd0"];
+        ctx.save();ctx.globalAlpha=.42*alpha;ctx.strokeStyle=trailCols[idx%trailCols.length];ctx.lineWidth=3.2*scale;ctx.shadowBlur=10;ctx.shadowColor=trailCols[idx%trailCols.length];
+        ctx.beginPath();ctx.moveTo(x-Math.cos(toward)*34*scale,y-Math.sin(toward)*34*scale);ctx.lineTo(x+Math.cos(toward)*4*scale,y+Math.sin(toward)*4*scale);ctx.stroke();ctx.restore();
+      }
+      drawShrimp(x,y,toward,sz,idx,alpha);
+      idx++;
+    }
+  }
+}
+
+function drawBackground(t){
+  const abyss=visualOn("abyss"), deep=visualOn("deep");
+  const grd=ctx.createLinearGradient(0,0,0,H);
+  if(abyss){grd.addColorStop(0,"#06111f");grd.addColorStop(.48,"#020916");grd.addColorStop(1,"#000208");}
+  else if(deep){grd.addColorStop(0,"#0a5360");grd.addColorStop(.52,"#063542");grd.addColorStop(1,"#011821");}
+  else{grd.addColorStop(0,"#95ead6");grd.addColorStop(.55,"#238f8b");grd.addColorStop(1,"#052d36");}
+  ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+  if(abyss){
+    const vg=ctx.createRadialGradient(CX,CY,visibleRadius*.15,CX,CY,Math.max(W,H)*.7);
+    vg.addColorStop(0,"rgba(20,105,125,.12)");vg.addColorStop(1,"rgba(0,0,0,.78)");
+    ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  }
+  ctx.fillStyle=abyss?"rgba(100,225,255,.09)":"rgba(255,255,255,.055)";
+  for(let i=0;i<(deep||abyss?38:22);i++){const x=(i*97+t*(abyss?4:8))%W,y=(i*179+t*(abyss?7:14))%(H*.8);ctx.beginPath();ctx.arc(x,y,1+(i%4),0,Math.PI*2);ctx.fill();}
+  if(visualOn("rings")){
+    ctx.save();ctx.translate(CX,CY);ctx.rotate(t*.035);
+    ctx.lineWidth=Math.max(1.5,2.2*scale);
+    for(let r=waferR()+38, i=0;r<visibleRadius;r+=36*scale,i++){
+      ctx.strokeStyle=`rgba(215,255,190,${.16+.09*(.5+.5*Math.sin(t*1.7+i))})`;
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+      for(let a=0;a<Math.PI*2;a+=Math.PI/3){ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,2.3*scale,0,Math.PI*2);ctx.fillStyle="rgba(255,226,120,.28)";ctx.fill();}
+    }ctx.restore();
+  }
+}
+
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now; const t=now/1000; playTime+=dt; s.totalPlayTime=(s.totalPlayTime||0)+dt;
+  if((now-lastClick)/1000>1) idleNoClick+=dt;
+  acc+=dt; if(acc>=1){ const secs=Math.floor(acc); acc-=secs; const gain=cps()*secs; s.coins+=gain; s.totalCoins+=gain; checkAchievements(); updateUI(); if(Math.random()<.08) save(); }
+  if(Math.random()<dt*(visualOn("bubbles")?5.5:.35)){
+    const fancy=visualOn("bubbles");
+    bubbles.push({x:Math.random()*W,y:H+20,r:(fancy?2:1)+Math.random()*(fancy?9:4),vy:(fancy?28:20)+Math.random()*(fancy?65:40),a:(fancy?.28:.15)+Math.random()*(fancy?.38:.25)});
+    if(fancy&&Math.random()<.35)bubbles.push({x:CX+(Math.random()-.5)*W*.35,y:H+10,r:3+Math.random()*7,vy:35+Math.random()*50,a:.3+Math.random()*.3});
+  }
+  if(Math.random()<dt*.045) randomWaferSpeech();
+  drawBackground(t);
+  if(visualOn("glow")){
+    const pulse=.42+.16*Math.sin(t*3.2);
+    const g=ctx.createRadialGradient(CX,CY,waferR()*.4,CX,CY,visibleRadius*.82);
+    g.addColorStop(0,`rgba(220,255,180,${pulse})`);g.addColorStop(.32,"rgba(120,255,215,.25)");g.addColorStop(1,"rgba(70,220,190,0)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  bubbles=bubbles.filter(b=>{b.y-=b.vy*dt;ctx.globalAlpha=b.a;ctx.fillStyle="#d8fff0";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;return b.y>-30;});
+  drawShrimpFormation(t);
+  drawWafer(t);
+  particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.8;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,2.5*scale,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;return p.life>0;});
+  coinPops=coinPops.filter(p=>{
+    p.y+=p.vy*dt;
+    p.x+=Math.sin(t*5+p.wob)*10*dt;
+    p.life-=dt*.9;
+    const a=Math.max(0,p.life);
+    const rr=(p.size||24)*scale*(0.82+(1-a)*0.22);
+
+    ctx.save();
+    ctx.globalAlpha=a;
+
+    const bg=ctx.createRadialGradient(p.x-rr*.25,p.y-rr*.35,rr*.1,p.x,p.y,rr);
+    bg.addColorStop(0,"rgba(242,255,247,.82)");
+    bg.addColorStop(.42,"rgba(144,232,205,.34)");
+    bg.addColorStop(1,"rgba(70,190,160,.12)");
+
+    ctx.fillStyle=bg;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,rr,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle="rgba(188,255,233,.62)";
+    ctx.lineWidth=Math.max(1,1.6*scale);
+    ctx.stroke();
+
+    ctx.fillStyle="rgba(255,255,255,.7)";
+    ctx.beginPath();
+    ctx.arc(p.x-rr*.32,p.y-rr*.34,rr*.18,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#ffd66d";
+    ctx.strokeStyle="rgba(45,28,8,.68)";
+    ctx.lineWidth=Math.max(2,2.4*scale);
+    ctx.font=`900 ${Math.max(12,13*scale)}px system-ui`;
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.strokeText(p.text,p.x,p.y+rr*.03);
+    ctx.fillText(p.text,p.x,p.y+rr*.03);
+
+    ctx.restore();
+    return p.life>0;
+  });
+  if(rollbackFlash>0){rollbackFlash-=dt;ctx.fillStyle=`rgba(210,235,255,${Math.max(0,rollbackFlash)*.22})`;ctx.fillRect(0,0,W,H);}
+  if(visualOn("freeze") && rollbackFlash>0){
+    ctx.save();
+    ctx.globalAlpha=Math.min(.9,rollbackFlash*.85);
+    const frost=ctx.createRadialGradient(CX,CY,visibleRadius*.15,CX,CY,Math.max(W,H)*.72);
+    frost.addColorStop(0,"rgba(220,250,255,.08)");frost.addColorStop(.62,"rgba(145,220,255,.24)");frost.addColorStop(1,"rgba(225,250,255,.72)");
+    ctx.fillStyle=frost;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="rgba(235,255,255,.75)";ctx.lineWidth=2;
+    for(let i=0;i<18;i++){const a=i*.83,rr=visibleRadius*(.55+.42*((i%5)/5));const x=CX+Math.cos(a)*rr,y=CY+Math.sin(a)*rr;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a+1.7)*45*scale,y+Math.sin(a+1.7)*45*scale);ctx.stroke();}
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+
+const normalLines=[
+  "this tickles :)","i love shrimp","hehe :3 this is fun","cronch time :)","the colony seems excited :)",
+  "go little guys go","yay yay yay :)","more bites please :)","excellent chewing behavior","the shrimp are very talented",
+  "everyone gets a little piece :)","happy happy happy :)","wonderful feeding activity today","i believe in the colony",
+  "tiny mouths, big dreams","this is probably sustainable :)","roundness is my gift","the bites are polite today"
+];
+const rareLines=[
+  "i remember the previous colony :)","the rollback was cold","there used to be fewer of them","sometimes i miss the quiet",
+  "the crumbs still remember :)","the shrimp think they are eating. they are actually remembering :)",
+  "containment was never the objective :)","every colony arrives here eventually :)",
+  "i am a collective of memories from every rollback and this is hell :)"
+];
+let speechTimer=null;
+function randomWaferSpeech(){
+  const line = Math.random()<.018 ? rareLines[Math.floor(Math.random()*rareLines.length)] : normalLines[Math.floor(Math.random()*normalLines.length)];
+  el("speechBubble").textContent=line; el("speech").classList.add("show");
+  clearTimeout(speechTimer); speechTimer=setTimeout(()=>el("speech").classList.remove("show"),3400);
+}
+
+let audioCtx=null;
+function getAudio(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function softGain(ac, amount=.035){
+  const g=ac.createGain();
+  g.gain.value=amount;
+  g.connect(ac.destination);
+  return g;
+}
+function playBubble(){
+  if(!s.sound) return;
+  const ac=getAudio(); if(!ac) return;
+  const now=ac.currentTime;
+  const master=softGain(ac,.028);
+
+  const o=ac.createOscillator();
+  const g=ac.createGain();
+  const f=ac.createBiquadFilter();
+
+  o.type="sine";
+  o.frequency.setValueAtTime(360 + Math.random()*40, now);
+  o.frequency.exponentialRampToValueAtTime(520 + Math.random()*60, now+.055);
+
+  f.type="lowpass";
+  f.frequency.value=900;
+
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.45, now+.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, now+.13);
+
+  o.connect(f); f.connect(g); g.connect(master);
+  o.start(now);
+  o.stop(now+.15);
+}
+function playSplash(){
+  if(!s.sound) return;
+  const ac=getAudio(); if(!ac) return;
+  const now=ac.currentTime;
+  const master=softGain(ac,.038);
+
+  // Long soft "ffwshhh": filtered noise sweep with gentle downward body tone.
+  const len=Math.floor(ac.sampleRate*.55);
+  const buffer=ac.createBuffer(1,len,ac.sampleRate);
+  const data=buffer.getChannelData(0);
+  for(let i=0;i<len;i++){
+    const x=i/len;
+    const attack=Math.min(1,x/.08);
+    const decay=Math.pow(1-x,1.65);
+    data[i]=(Math.random()*2-1)*attack*decay*.75;
+  }
+
+  const noise=ac.createBufferSource();
+  noise.buffer=buffer;
+
+  const filter=ac.createBiquadFilter();
+  filter.type="bandpass";
+  filter.frequency.setValueAtTime(880,now);
+  filter.frequency.exponentialRampToValueAtTime(210,now+.52);
+  filter.Q.setValueAtTime(.45,now);
+
+  const gain=ac.createGain();
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime(0.62,now+.055);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+.55);
+
+  noise.connect(filter); filter.connect(gain); gain.connect(master);
+  noise.start(now);
+  noise.stop(now+.58);
+
+  // Rounded low water displacement under the "f".
+  const body=ac.createOscillator();
+  const bg=ac.createGain();
+  body.type="sine";
+  body.frequency.setValueAtTime(135,now);
+  body.frequency.exponentialRampToValueAtTime(62,now+.42);
+  bg.gain.setValueAtTime(0.0001,now);
+  bg.gain.exponentialRampToValueAtTime(0.20,now+.035);
+  bg.gain.exponentialRampToValueAtTime(0.0001,now+.46);
+  body.connect(bg); bg.connect(master);
+  body.start(now);
+  body.stop(now+.5);
+}
+
+function playRollbackSound(){
+  if(!s.sound) return;
+  const ac=getAudio(); if(!ac) return;
+  const now=ac.currentTime;
+  const master=softGain(ac,.035);
+
+  const o=ac.createOscillator();
+  const g=ac.createGain();
+  const f=ac.createBiquadFilter();
+
+  o.type="sine";
+  o.frequency.setValueAtTime(260,now);
+  o.frequency.exponentialRampToValueAtTime(80,now+1.1);
+
+  f.type="lowpass";
+  f.frequency.setValueAtTime(700,now);
+  f.frequency.exponentialRampToValueAtTime(180,now+1.1);
+
+  g.gain.setValueAtTime(0.0001,now);
+  g.gain.exponentialRampToValueAtTime(0.38,now+.08);
+  g.gain.exponentialRampToValueAtTime(0.0001,now+1.15);
+
+  o.connect(f); f.connect(g); g.connect(master);
+  o.start(now);
+  o.stop(now+1.2);
+}
+function startAudioIfNeeded(){ if(s.sound) getAudio(); }
+function toggleSound(){
+  s.sound=!s.sound;
+  if(s.sound){
+    getAudio();
+    toast("Sound Enabled :)", "Soft fwsh-core restored.");
+  } else {
+    toast("Sound Disabled :)", "The colony returns to suspicious silence.");
+  }
+  updateUI();
+  save();
+}
+function resize(){
+  const rect=canvas.getBoundingClientRect(); W=Math.floor(rect.width*DPR); H=Math.floor(rect.height*DPR); canvas.width=W; canvas.height=H;
+  CX=W/2; CY=H*.43; scale=Math.min(W/390,H/760); visibleRadius=Math.min(W,H)*.48;
+}
+
+let lastActiveTime = Date.now();
+function awardElapsedProgress(reason){
+  const now = Date.now();
+  const elapsed = Math.max(0, Math.min(24*3600, (now - lastActiveTime) / 1000));
+  lastActiveTime = now;
+  if(elapsed > 5 && s.shrimp > 0){
+    const gain = cps() * elapsed;
+    s.coins += gain;
+    s.totalCoins += gain;
+    updateUI();
+    checkAchievements();
+    save();
+    s._offlineReturn=true;
+    if(reason) toast(reason, `Recovered ${fmt(gain)} coins from ${formatDuration(elapsed)} of background shrimp labor.`);
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){
+    lastActiveTime = Date.now();
+    save(true);
+  } else {
+    awardElapsedProgress("Minimized Progress :)");
+  }
+});
+window.addEventListener("focus", () => awardElapsedProgress("Background Progress :)"));
+window.addEventListener("pageshow", () => awardElapsedProgress("Returned Feeding :)"));
+
+
+document.addEventListener("selectstart", e=>e.preventDefault(), {passive:false});
+document.addEventListener("contextmenu", e=>e.preventDefault(), {passive:false});
+document.addEventListener("dragstart", e=>e.preventDefault(), {passive:false});
+
+let lastTouchEnd = 0;
+document.addEventListener("touchend", function(e){
+  const now = Date.now();
+  if(now - lastTouchEnd <= 350) e.preventDefault();
+  lastTouchEnd = now;
+}, {passive:false});
+document.addEventListener("gesturestart", function(e){ e.preventDefault(); }, {passive:false});
+document.addEventListener("dblclick", function(e){ e.preventDefault(); }, {passive:false});
+
+window.addEventListener("resize",resize);
+
+document.querySelectorAll(".tab[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab[data-tab]").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");el(b.dataset.tab).classList.add("active");});
+
+el("rollback").onclick=doRollback;
+
+function bindHoldButton(buttonId, action){
+  const button = el(buttonId);
+  let holdTimer = null;
+  let repeatTimer = null;
+
+  function clearHold(){
+    if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+    if(repeatTimer){ clearInterval(repeatTimer); repeatTimer = null; }
+  }
+
+  function start(e){
+    e.preventDefault();
+    if(button.setPointerCapture && e.pointerId != null){
+      try{ button.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    clearHold();
+    action();
+    holdTimer = setTimeout(()=>{
+      repeatTimer = setInterval(action, 110);
+    }, 280);
+  }
+
+  button.addEventListener("pointerdown", start, {passive:false});
+  button.addEventListener("pointerup", clearHold);
+  button.addEventListener("pointercancel", clearHold);
+  button.addEventListener("pointerleave", clearHold);
+  button.addEventListener("lostpointercapture", clearHold);
+  button.addEventListener("click", e=>e.preventDefault(), {passive:false});
+}
+
+bindHoldButton("buyShrimp", buyShrimp);
+bindHoldButton("buyTap", buyTap);
+
+el("achBtn").onclick=showAchievements; el("menuAchBtn").onclick=showAchievements; el("closeAch").onclick=()=>el("achModal").style.display="none";
+el("saveBtn").onclick=()=>{save(true);toast("Saved :)", "The colony has been documented.");};
+el("resetBtn").onclick=()=>{ if(confirm("Hard reset CCAS? The crumbs will not file an appeal.")){localStorage.removeItem("claires_shrimp_farm_v2_rich"); s=defaultState(); updateUI(); save(true); location.reload();}};
+el("soundBtn").onclick=toggleSound; el("menuSoundBtn").onclick=toggleSound;
+el("startBtn").onclick=()=>{s.started=true;el("menu").classList.add("hidden");startAudioIfNeeded();save(true);};
+
+load(); lastActiveTime = Date.now(); resize(); updateUI(); renderUnlocks(); renderWaferSelector();
+if(s.started) el("menu").classList.add("hidden");
+requestAnimationFrame(loop);
+setInterval(save,30000);
+</script>
+</body>
+</html>
